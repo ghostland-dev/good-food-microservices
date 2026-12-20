@@ -24,14 +24,14 @@ export const AppDataSource = new DataSource({
 export const initializeDatabase = async () => {
   if (!AppDataSource.isInitialized) {
     try {
-      console.log("🔄 Tentative de connexion à la base de données...");
+      console.log("Connecting to the database...");
       await AppDataSource.initialize();
-      console.log("📦 Base de données connectée !");
+      console.log("Database connected.");
     } catch (error) {
-      console.error("❌ Erreur lors de l'initialisation de la base de données :", error);
-      process.exit(1); // Arrête le serveur en cas d'erreur critique
+      console.error("Database initialization failed:", error);
+      process.exit(1); // Stop the service: it cannot run without its database
     }
   } else {
-    console.log("📦 Base de données déjà connectée !");
+    console.log("Database already connected.");
   }
 };

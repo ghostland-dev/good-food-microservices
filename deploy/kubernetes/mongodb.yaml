@@ -1,7 +1,7 @@
 - apiVersion: v1
   kind: Namespace
   metadata:
-    name: sample-app-namespace-1742251140836
+    name: goodfood
   spec:
     finalizers:
       - kubernetes
@@ -9,7 +9,7 @@
   kind: StatefulSet
   metadata:
     name: mongodb
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     serviceName: mongodb
     replicas: 1
@@ -48,7 +48,7 @@
   kind: Service
   metadata:
     name: mongodb
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     ports:
       - port: 27017
@@ -62,12 +62,12 @@
   kind: ConfigMap
   metadata:
     name: rabbitmq-enabled-plugins
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
 - apiVersion: apps/v1
   kind: StatefulSet
   metadata:
     name: rabbitmq
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     serviceName: rabbitmq
     replicas: 1
@@ -117,7 +117,7 @@
   kind: Service
   metadata:
     name: rabbitmq
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     selector:
       app: rabbitmq
@@ -133,7 +133,7 @@
   kind: Deployment
   metadata:
     name: order-service
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     replicas: 1
     selector:
@@ -212,7 +212,7 @@
   kind: Service
   metadata:
     name: order-service
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     type: ClusterIP
     ports:
@@ -225,7 +225,7 @@
   kind: Deployment
   metadata:
     name: makeline-service
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     replicas: 1
     selector:
@@ -289,7 +289,7 @@
   kind: Service
   metadata:
     name: makeline-service
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     type: ClusterIP
     ports:
@@ -302,7 +302,7 @@
   kind: Deployment
   metadata:
     name: product-service
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     replicas: 1
     selector:
@@ -348,7 +348,7 @@
   kind: Service
   metadata:
     name: product-service
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     type: ClusterIP
     ports:
@@ -361,7 +361,7 @@
   kind: Deployment
   metadata:
     name: store-front
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     replicas: 1
     selector:
@@ -417,7 +417,7 @@
   kind: Service
   metadata:
     name: store-front
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     ports:
       - port: 80
@@ -429,7 +429,7 @@
   kind: Deployment
   metadata:
     name: store-admin
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     replicas: 1
     selector:
@@ -485,7 +485,7 @@
   kind: Service
   metadata:
     name: store-admin
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     ports:
       - port: 80
@@ -497,7 +497,7 @@
   kind: Deployment
   metadata:
     name: virtual-customer
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     replicas: 1
     selector:
@@ -529,7 +529,7 @@
   kind: Deployment
   metadata:
     name: virtual-worker
-    namespace: sample-app-namespace-1742251140836
+    namespace: goodfood
   spec:
     replicas: 1
     selector:

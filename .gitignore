@@ -5,3 +5,6 @@ client.env
 franchise.env
 node_modules
 dist
+# Documentation build
+/site/
+.venv/

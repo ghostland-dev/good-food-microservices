@@ -21,8 +21,8 @@ export class CustomerAddressController {
       const address = await customerAddressService.create(req.body as CreateCustomerAddressDTO);
       res.status(201).json(address);
     } catch (error) {
-      console.error("Erreur lors de la création de l'adresse :", error);
-      res.status(500).json({ message: "Erreur serveur interne" });
+      console.error("Could not create the address:", error);
+      res.status(500).json({ message: "Internal server error" });
     }
   }
 

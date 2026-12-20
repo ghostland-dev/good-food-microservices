@@ -1,42 +1,20 @@
-# FROM node:23-alpine3.20
+# syntax=docker/dockerfile:1
 
-# WORKDIR /app
-
-# COPY package.json package-lock.json ./
-# RUN npm install && npm install -g nodemon
-
-# COPY . .
-
-# EXPOSE 3000
-
-# CMD ["npm", "run", "dev"]
-
-# Étape 1 : Construction de l’application
-FROM node:23-alpine3.20 AS builder
-
+# Build stage: compile TypeScript to build/.
+FROM node:22-alpine AS builder
 WORKDIR /app
-
-# Copier les fichiers de configuration et installer les dépendances
 COPY package.json package-lock.json ./
-RUN npm install
-
-# Copier le reste des fichiers et lancer la commande de build
+RUN npm ci
 COPY . .
 RUN npm run build
 
-# Étape 2 : Création de l’image de production
-FROM node:23-alpine3.20
-
+# Runtime stage: production dependencies and compiled code only.
+FROM node:22-alpine
+ENV NODE_ENV=production
 WORKDIR /app
-
-# Copier uniquement les fichiers nécessaires en production
 COPY package.json package-lock.json ./
-RUN npm install --production
-
-# Copier le résultat du build depuis l’étape précédente
+RUN npm ci --omit=dev
 COPY --from=builder /app/build ./build
-
+USER node
 EXPOSE 3000
-
-# Démarrer l’application avec le script "start"
 CMD ["npm", "start"]

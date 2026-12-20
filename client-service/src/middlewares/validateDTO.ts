@@ -14,7 +14,7 @@ export function validateDTO(dtoClass: ClassConstructor<object>) {
       }));
 
       res.status(400).json({
-        message: "Erreur de validation des données",
+        message: "Validation failed",
         errors: formattedErrors,
       });
       return;

@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
       - name: client-service
-        image: ghcr.io/stanislasthbd/goodfood/client-service:latest
+        image: ghcr.io/ghostland-dev/good-food-microservices/client-service:latest
         ports:
         - containerPort: 8080
         env:
@@ -46,7 +46,7 @@ spec:
     spec:
       containers:
       - name: franchise-service
-        image: ghcr.io/stanislasthbd/goodfood/FranchiseService:latest
+        image: ghcr.io/ghostland-dev/good-food-microservices/franchise-service:latest
         ports:
         - containerPort: 5000
         env:
@@ -70,7 +70,7 @@ metadata:
     selector:
       matchLabels:
         - name: catalogue-service
-          image: ghcr.io/stanislasthbd/goodfood/catalogue-service:latest
+          image: ghcr.io/ghostland-dev/good-food-microservices/catalogue-service:latest
           ports:
           - containerPort: 8082
           env:

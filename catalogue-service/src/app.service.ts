@@ -3,6 +3,6 @@ import { Injectable } from '@nestjs/common';
 @Injectable()
 export class AppService {
   getHello(): string {
-    return 'Bienvenue sur le catalogue-service !';
+    return 'Welcome to the catalogue service!';
   }
 }

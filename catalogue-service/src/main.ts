@@ -18,7 +18,8 @@ async function bootstrap() {
   });
 
   await app.startAllMicroservices();
-  await app.listen(3000);
-  Logger.log('Catalogue Microservice is running on port 3002');
+  const port = Number(process.env.PORT ?? 3000);
+  await app.listen(port);
+  Logger.log(`Catalogue service is running on port ${port}`);
 }
 bootstrap();

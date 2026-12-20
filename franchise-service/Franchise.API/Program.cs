@@ -5,14 +5,14 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Connexion à PostgreSQL
+// PostgreSQL connection
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<FranchiseDbContext>(options =>
     options.UseNpgsql(connectionString));
 
 builder.Services.AddScoped<FranchiseService>();
 
-// Configuration Swagger
+// Swagger configuration
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -28,7 +28,7 @@ if (app.Environment.IsDevelopment())
     app.UseDeveloperExceptionPage();
 }
 
-// Activer Swagger
+// Enable Swagger
 app.UseSwagger();
 app.UseSwaggerUI(c =>
 {
@@ -43,8 +43,8 @@ try
 {
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<FranchiseDbContext>();
-    dbContext.Database.Migrate(); // Applique automatiquement les migrations
-    Console.WriteLine("Migrations appliquées avec succès !");
+    dbContext.Database.Migrate(); // Apply pending migrations at start-up
+    Console.WriteLine("Database migrations applied.");
 }
 catch (Exception ex)
 {

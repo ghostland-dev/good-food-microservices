@@ -1,0 +1,113 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Detects which services changed, so each push only builds what it touched.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.filter.outputs.changes }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            app-web: app-web/**
+            catalogue-service: catalogue-service/**
+            client-service: client-service/**
+            franchise-service: franchise-service/**
+            gateway: gateway/**
+
+  node-checks:
+    needs: changes
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: app-web
+            check: npm run lint && npm run build
+          - service: catalogue-service
+            check: npm run build && npm test
+          - service: client-service
+            check: npm run build
+    steps:
+      - uses: actions/checkout@v4
+        if: contains(fromJSON(needs.changes.outputs.services), matrix.service)
+      - uses: actions/setup-node@v4
+        if: contains(fromJSON(needs.changes.outputs.services), matrix.service)
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.service }}/package-lock.json
+      - name: Install and check
+        if: contains(fromJSON(needs.changes.outputs.services), matrix.service)
+        working-directory: ${{ matrix.service }}
+        run: |
+          npm ci
+          ${{ matrix.check }}
+
+  dotnet-checks:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.services), 'franchise-service')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - working-directory: franchise-service
+        run: dotnet build FranchiseSolution.sln -c Release
+
+  images:
+    needs: [changes, node-checks, dotnet-checks]
+    if: ${{ always() && !failure() && !cancelled() && needs.changes.outputs.services != '[]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}/${{ matrix.service }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=sha-,format=long
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.service }}
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+      - name: Scan the image for critical vulnerabilities
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ghcr.io/${{ github.repository }}/${{ matrix.service }}:sha-${{ github.sha }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+          format: table
+      - name: Push
+        if: github.event_name == 'push'
+        run: docker push --all-tags ghcr.io/${{ github.repository }}/${{ matrix.service }}

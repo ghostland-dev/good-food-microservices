@@ -1,152 +1,122 @@
+# Good Food: full local stack.
+#   cp .env.example .env
+#   docker compose up --build
+# Everything is reachable through the gateway on http://localhost:8000.
+
 services:
   gateway:
     build: ./gateway
-    container_name: api_gateway
-    restart: always
     ports:
-      - "80:80"
-    networks:
-      - goodfood-network
+      - "8000:80"
     depends_on:
-      auth-services:
-        condition: service_healthy
-      menu-services:
-        condition: service_healthy
-      client-service:
-        condition: service_healthy
-      franchise-services:
-        condition: service_healthy
+      - app-web
+      - catalogue-service
+      - client-service
+      - franchise-service
+    restart: unless-stopped
 
-# auth-services:
-#   build:
-#     context: auth-service
-#     dockerfile: Dockerfile
-#   volumes:
-#     -./auth-service:/app
-#   env_file:
-#    -./auth-service/.env
-#   networks:
-#     - goodfood-network
-#   depends_on:
-#     auth-db:
-#       condition: service_healthy
+  app-web:
+    build: ./app-web
+    restart: unless-stopped
 
-  menu-service: 
+  catalogue-service:
     build: ./catalogue-service
-    volumes:
-      - ./catalogue-service/:/app
-      - /app/node_modules
-    ports:
-      - "3333:3333"
-    env_file:
-      - ./catalogue-service/.env
+    environment:
+      DATABASE_URL: mongodb://catalogue-db:27017/catalogue?replicaSet=rs0&directConnection=true
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
     depends_on:
-      menu-mongodb:
+      catalogue-db:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
 
   client-service:
-    build:
-      context: client-service
-      dockerfile: Dockerfile
-    volumes:
-      - ./client-service:/app
-      - /app/node_modules
-    env_file:
-      - ./client-service/.env
-    ports:
-      - "3001:3000"
-    networks:
-      - goodfood-network
+    build: ./client-service
+    environment:
+      PORT: "3000"
+      DATABASE_HOST: client-db
+      DATABASE_PORT: "5432"
+      DATABASE_USER: ${CLIENT_DB_USER}
+      DATABASE_PASSWORD: ${CLIENT_DB_PASSWORD}
+      DATABASE_NAME: ${CLIENT_DB_NAME}
     depends_on:
       client-db:
         condition: service_healthy
+    restart: unless-stopped
 
-  franchise-services:
-    build:
-      context: .
-      dockerfile: FranchiseService/Franchise.API/Dockerfile
-    restart: always
+  franchise-service:
+    build: ./franchise-service
     environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Host=franchise-db;Port=5432;Database=franchisedb;Username=franchisedb;Password=franchisedb
-    ports:
-      - "5000:8080"
-    networks:
-      - goodfood-network
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=franchise-db;Port=5432;Database=${FRANCHISE_DB_NAME};Username=${FRANCHISE_DB_USER};Password=${FRANCHISE_DB_PASSWORD}
     depends_on:
       franchise-db:
         condition: service_healthy
+    restart: unless-stopped
 
-# auth-db:
-#   image: postgres
-#   environment:
-#     - POSTGRES_USER=auth
-#     - POSTGRES_PASSWORD=postgres
-#     - POSTGRES_DB=shrp
-#   ports:
-#    - "5435:5432"
-#   networks:
-#     - goodfood-network
-
-  menu-mongodb:
-    image: mongo:latest
-    env_file:
-      - ./catalogue-service/.env
-    ports:
-      - 27017:27017
+  # Prisma needs MongoDB to run as a replica set, even with a single node.
+  catalogue-db:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]
     volumes:
-      - mongodb_data_container:/data/db
+      - catalogue-data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'catalogue-db:27017' }] }).ok }"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
       start_period: 10s
 
-
   client-db:
-    image: postgres
-    restart: always
-    env_file:
-      - client.env
-    ports:
-      - "5433:5432"
-    networks:
-      - goodfood-network
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${CLIENT_DB_USER}
+      POSTGRES_PASSWORD: ${CLIENT_DB_PASSWORD}
+      POSTGRES_DB: ${CLIENT_DB_NAME}
+    volumes:
+      - client-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready"]
-      interval: 1s
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
       timeout: 5s
-      retries: 10
-
+      retries: 20
 
   franchise-db:
-    image: postgres
-    restart: always
-    env_file:
-      - franchise.env
-    ports:
-      - "5435:5432"
-    networks:
-      - goodfood-network
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${FRANCHISE_DB_USER}
+      POSTGRES_PASSWORD: ${FRANCHISE_DB_PASSWORD}
+      POSTGRES_DB: ${FRANCHISE_DB_NAME}
+    volumes:
+      - franchise-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready"]
-      interval: 1s
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
       timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
       retries: 10
 
   adminer:
-    image: adminer
-    restart: always
+    image: adminer:4
+    profiles: ["tools"]
     ports:
-      - 8080:8080
-    networks:
-      - goodfood-network
+      - "8080:8080"
 
 volumes:
-  mongodb_data_container:
-
-networks:
-  goodfood-network:
-    driver: bridge
-
+  catalogue-data:
+  client-data:
+  franchise-data:

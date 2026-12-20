@@ -21,9 +21,9 @@ app.use("/customers", customerRoutes);
 app.use("/addresses", customerAddressRoutes);
 app.use("/roles", roleRoutes);
 
-// Connexion à la base de données et lancement du serveur
+// Connect to the database, then start the HTTP server
 initializeDatabase().then(() => {
   app.listen(PORT, () => 
-    console.log(`🚀 Serveur démarré sur le port: ${PORT}`)
+    console.log(`Client service is running on port ${PORT}`)
   );
 });

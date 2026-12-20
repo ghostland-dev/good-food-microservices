@@ -1,3 +1,17 @@
+terraform {
+  required_version = ">= 1.5"
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~> 3.100"
+    }
+    null = {
+      source  = "hashicorp/null"
+      version = "~> 3.2"
+    }
+  }
+}
+
 provider "azurerm" {
   features {}
 }
@@ -15,7 +29,7 @@ resource "azurerm_kubernetes_cluster" "aks" {
 
   default_node_pool {
     name       = "default"
-    node_count = 2  # Pour assurer haute disponibilité
+    node_count = 2 # two nodes for availability
     vm_size    = "Standard_B2s"
   }
 
@@ -47,21 +61,17 @@ output "acr_login_server" {
   value = azurerm_container_registry.acr.login_server
 }
 
-# Déploiement des microservices et RabbitMQ sur AKS avec Terraform et Kubernetes
-data "kubectl_manifest" "rabbitmq" {
-  yaml_body = file("rabbitmq-deployment.yaml")
-}
-
-data "kubectl_manifest" "microservices" {
-  yaml_body = file("microservices-deployment.yaml")
-}
-
-data "kubectl_manifest" "api_gateway" {
-  yaml_body = file("api-gateway.yaml")
-}
-
+# Applies the Kubernetes manifests once the cluster exists.
+# Requires kubectl configured for the cluster, for example with:
+#   az aks get-credentials --resource-group goodfood-resources --name goodfood-aks
 resource "null_resource" "apply_k8s" {
+  depends_on = [azurerm_kubernetes_cluster.aks]
+
+  triggers = {
+    manifests = sha1(join("", [for f in fileset("${path.module}/../kubernetes", "*.yaml") : filesha1("${path.module}/../kubernetes/${f}")]))
+  }
+
   provisioner "local-exec" {
-    command = "kubectl apply -f rabbitmq-deployment.yaml && kubectl apply -f microservices-deployment.yaml && kubectl apply -f api-gateway.yaml"
+    command = "kubectl apply -f ${path.module}/../kubernetes/"
   }
 }

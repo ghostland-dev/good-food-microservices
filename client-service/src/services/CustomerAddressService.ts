@@ -20,7 +20,7 @@ export class CustomerAddressService {
     const customer = await CustomerRepository.findOneBy({ id: data.user_id });
     
     if (!customer) {
-      throw new Error("Utilisateur introuvable avec l'ID fourni.");
+      throw new Error("No customer found with this id");
     }
 
     const newAddress = CustomerAddressRepository.create({
@@ -55,7 +55,7 @@ export class CustomerAddressService {
     if (address_id) {
       await CustomerAddressRepository.update({ id: address_id }, { is_default: true });
     } else {
-      console.error("L'adresse ID est vide ou indéfinie !");
+      console.error("Address id is empty or undefined");
     }
   }
 }
